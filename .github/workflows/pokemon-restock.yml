@@ -17,6 +17,10 @@ on:
         description: "Ignorar el latido del PC y correr de todos modos"
         type: boolean
         default: false
+      prueba:
+        description: "Solo mandar una alerta de PRUEBA (correo/WhatsApp) sin revisar Amazon"
+        type: boolean
+        default: false
       asin:
         description: "Revisar solo este ASIN (opcional)"
         type: string
@@ -29,6 +33,7 @@ concurrency:
 permissions:
   contents: read
   actions: read   # leer el artifact de estado (solo cuando no hay gist)
+  issues: write   # alertas por correo: abre un issue y GitHub te manda el correo
 
 env:
   ARTIFACT_NAME: pokemon-restock-shared-state
@@ -80,8 +85,15 @@ jobs:
           DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
           DISCORD_MENTION_ROLE_ID: ${{ secrets.DISCORD_MENTION_ROLE_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          WHATSAPP_PHONE: ${{ secrets.WHATSAPP_PHONE }}
+          WHATSAPP_APIKEY: ${{ secrets.WHATSAPP_APIKEY }}
           LOG_LEVEL: info
-        run: npm run monitor
+        run: |
+          if [ "${{ inputs.prueba }}" = "true" ]; then
+            npm run test:alert -- --no-mention
+          else
+            npm run monitor
+          fi
 
       - name: Subir estado compartido (respaldo cuando no hay gist)
         if: always()

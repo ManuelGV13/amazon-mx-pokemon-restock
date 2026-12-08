@@ -5,7 +5,7 @@ import { config, summarizeConfig } from '../services/config.js';
 import { logger } from '../services/logger.js';
 import { createRunnerStore, createSharedStore } from '../services/stateStoreFactory.js';
 import { createEmptyRunnerState, createEmptySharedState } from '../services/stateStore.js';
-import { postDiscordMessage } from '../services/discordService.js';
+import { postNotification } from '../services/notifyService.js';
 import {
   MAX_EVENTS_PER_MESSAGE,
   buildDiscoveryMessage,
@@ -243,7 +243,7 @@ async function main() {
     const keys = batch.map((b) => b.key);
     let res;
     try {
-      res = await postDiscordMessage(payload, config, log);
+      res = await postNotification(payload, config, log, { kind: 'stock' });
     } catch (err) {
       log.error('No se pudo publicar la alerta; queda pendiente para la próxima corrida.', { error: err.message, keys });
       shared.pendingAlerts.push({ at: nowIso(), keys, payload });
@@ -536,7 +536,7 @@ async function flushPendingAlerts(shared, sentKeys, log) {
       continue;
     }
     try {
-      const res = await postDiscordMessage(pending.payload, config, log);
+      const res = await postNotification(pending.payload, config, log, { kind: 'stock' });
       if (res.posted) {
         for (const key of pending.keys || []) {
           sentKeys.add(key);
@@ -557,7 +557,7 @@ async function flushPendingAlerts(shared, sentKeys, log) {
 
 async function safePost(payload, log, label) {
   try {
-    return await postDiscordMessage(payload, config, log);
+    return await postNotification(payload, config, log, { kind: label });
   } catch (err) {
     log.error(`No se pudo publicar el mensaje de ${label}.`, { error: err.message });
     return { posted: false, error: err.message };

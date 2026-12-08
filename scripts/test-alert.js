@@ -20,6 +20,7 @@ import { createFetcher } from '../src/amazon/fetcher.js';
 import { dpUrl, isAsin } from '../src/amazon/constants.js';
 import { buildStockAlertMessage } from '../src/services/alertBuilder.js';
 import { postDiscordMessage } from '../src/services/discordService.js';
+import { postNotification } from '../src/services/notifyService.js';
 import { EVENT } from '../src/core/statusMachine.js';
 
 const { values } = parseArgs({
@@ -73,8 +74,8 @@ async function main() {
   const payload = buildStockAlertMessage({ events: [event], config: cfg, runnerId: `${config.runnerId}-test` });
   console.log(JSON.stringify(payload, null, 2));
 
-  const res = await postDiscordMessage(payload, cfg, log);
-  console.log(res.posted ? `\nPublicado en Discord (${res.mode}).` : `\nNo publicado (${res.mode}).`);
+  const res = values.dry ? await postDiscordMessage(payload, cfg, log) : await postNotification(payload, cfg, log, { kind: 'stock' });
+  console.log(res.posted ? `\nNotificación enviada: ${JSON.stringify(res.channels || res.mode)}` : `\nNo publicado (${res.mode}).`);
   return 0;
 }
 
