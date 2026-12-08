@@ -40,7 +40,7 @@
 
     { "asin": "B0H8T1JGDG", "label": "30th Celebration Poster Collection (ES)", "priority": 2 },
     { "asin": "B0H77W4411", "label": "30th Celebration Poster Collection", "priority": 2 },
-    { "asin": "B0H784PD4X", "label": "30th Celebration Ultra-Premium Collection (Day/Night aleatorio)", "priority": 2 },
+    { "asin": "B0H784PD4X", "label": "30th Celebration Ultra-Premium Collection (Day/Night aleatorio)", "priority": 1 },
     { "asin": "B0HGNHT76M", "label": "30th Celebration Greninja ex Box", "priority": 2 },
     { "asin": "B0H78194FC", "label": "30th Celebration Greninja ex Box (listado B)", "priority": 2 },
     { "asin": "B0H7817G9M", "label": "30th Celebration Sylveon ex Box", "priority": 2 },

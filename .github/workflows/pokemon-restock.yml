@@ -10,7 +10,7 @@ name: Pokémon Restock Monitor (respaldo)
 # días sin actividad en el repo (ver keepalive.yml).
 on:
   schedule:
-    - cron: "7-59/15 * * * *"
+    - cron: "3-59/10 * * * *"
   workflow_dispatch:
     inputs:
       force:
@@ -66,7 +66,7 @@ jobs:
           FETCH_MODE: playwright
           MAX_REQUESTS_PER_RUN: "5"
           STORE_SWEEP_ENABLED: "false"
-          DEFER_TO_PC: ${{ inputs.force == true && 'false' || 'true' }}
+          DEFER_TO_PC: "false"   # sin PC: Actions es el monitor principal
           FORCE_RUN: ${{ inputs.force == true && 'true' || 'false' }}
           ONLY_ASIN: ${{ inputs.asin }}
           SEND_DISCORD: "true"
@@ -79,6 +79,7 @@ jobs:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
           DISCORD_MENTION_ROLE_ID: ${{ secrets.DISCORD_MENTION_ROLE_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           LOG_LEVEL: info
         run: npm run monitor
 
