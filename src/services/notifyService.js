@@ -117,4 +117,6 @@ async function sendWhatsApp(text) {
   if (!res.ok || /error|invalid|not\s+active/i.test(body.slice(0, 500))) {
     throw new Error(`CallMeBot HTTP ${res.status}: ${body.replace(/<[^>]+>/g, ' ').trim().slice(0, 200)}`);
   }
+  // Deja en el log lo que respondió CallMeBot (p. ej. "Message queued") para diagnosticar.
+  console.log(`CallMeBot respondió: ${body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300)}`);
 }
