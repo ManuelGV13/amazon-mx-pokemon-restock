@@ -40,7 +40,7 @@ env:
 
 jobs:
   monitor:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Playwright 1.60 no soporta ubuntu 26.04 (ubuntu-latest)
     timeout-minutes: 12
 
     steps:
@@ -63,6 +63,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Instalar Chromium
+        if: ${{ inputs.prueba != true }}
         run: npx playwright install --with-deps chromium
 
       - name: Monitor
