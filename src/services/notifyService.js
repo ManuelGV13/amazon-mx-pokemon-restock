@@ -7,10 +7,12 @@ import { registerSecret } from '../utils/redact.js';
  *  - Correo (y push de la app de GitHub): abre un *issue* en el propio repo con el
  *    GITHUB_TOKEN de Actions. GitHub manda un correo a quien tenga el repo en
  *    "Watch → All Activity". Sin secrets extra. Desactivar: NOTIFY_GITHUB_ISSUES=false.
- *  - WhatsApp: CallMeBot (gratis). Requiere los secrets WHATSAPP_PHONE (con lada, p. ej.
+ *  - Telegram (recomendado, instantáneo): secrets TELEGRAM_BOT_TOKEN (de @BotFather) y
+ *    TELEGRAM_CHAT_ID (tu id numérico; mándale /start a tu bot primero).
+ *  - WhatsApp: CallMeBot (gratis, puede tardar horas cuando está saturado). Requiere los secrets WHATSAPP_PHONE (con lada, p. ej.
  *    5215512345678) y WHATSAPP_APIKEY (lo da el bot de CallMeBot al registrarte).
  *
- * Correo y WhatsApp solo se usan para alertas de stock (kind = 'stock'), para no
+ * Correo, Telegram y WhatsApp solo se usan para alertas de stock (kind = 'stock'), para no
  * llenarte de avisos técnicos. Los avisos de bloqueo/descubrimiento siguen yendo a
  * Discord si lo configuras; si no, quedan solo en los logs de Actions.
  */
@@ -21,6 +23,9 @@ const githubRepo = (env.GITHUB_REPOSITORY || '').trim();
 const issuesEnabled = !/^(0|false|no|off)$/i.test((env.NOTIFY_GITHUB_ISSUES || 'true').trim());
 const waPhone = (env.WHATSAPP_PHONE || '').replace(/[^\d]/g, '');
 const waKey = (env.WHATSAPP_APIKEY || '').trim();
+const tgToken = (env.TELEGRAM_BOT_TOKEN || '').trim();
+const tgChat = (env.TELEGRAM_CHAT_ID || '').trim();
+registerSecret(tgToken);
 const sendEnabled = !/^(0|false|no|off)$/i.test((env.SEND_DISCORD || (env.CI ? 'true' : 'false')).trim());
 registerSecret(waKey);
 registerSecret(waPhone);
@@ -30,6 +35,7 @@ export function notifyChannels(config) {
     discord: config.discord.mode === 'bot' || config.discord.mode === 'webhook',
     githubIssue: sendEnabled && issuesEnabled && Boolean(githubToken && githubRepo),
     whatsapp: sendEnabled && Boolean(waPhone && waKey),
+    telegram: sendEnabled && Boolean(tgToken && tgChat),
   };
 }
 
@@ -40,7 +46,7 @@ export function notifyChannels(config) {
  */
 export async function postNotification(payload, config, logger, { kind = 'info' } = {}) {
   const ch = notifyChannels(config);
-  const extra = kind === 'stock' && (ch.githubIssue || ch.whatsapp);
+  const extra = kind === 'stock' && (ch.githubIssue || ch.whatsapp || ch.telegram);
 
   if (!ch.discord && !extra) {
     // Mismo comportamiento que antes (dry-run / sin configurar): no se consumen claves.
@@ -63,6 +69,8 @@ export async function postNotification(payload, config, logger, { kind = 'info' 
   if (ch.discord) await attempt('discord', () => postDiscordMessage(payload, config, logger));
   if (kind === 'stock') {
     const text = payloadToText(payload);
+    // Telegram primero: es el canal más rápido.
+    if (ch.telegram) await attempt('telegram', () => sendTelegram(text));
     if (ch.githubIssue) await attempt('correo (issue de GitHub)', () => openIssue(payload, text));
     if (ch.whatsapp) await attempt('whatsapp', () => sendWhatsApp(text));
   }
@@ -108,6 +116,17 @@ async function openIssue(payload, text) {
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`GitHub HTTP ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`);
+}
+
+async function sendTelegram(text) {
+  const res = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: tgChat, text: text.slice(0, 4000), disable_web_page_preview: false }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || body.ok === false) throw new Error(`Telegram HTTP ${res.status}: ${String(body.description || '').slice(0, 200)}`);
 }
 
 async function sendWhatsApp(text) {
