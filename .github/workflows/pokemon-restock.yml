@@ -70,7 +70,7 @@ jobs:
         env:
           RUNNER_ID: actions
           FETCH_MODE: playwright
-          MAX_REQUESTS_PER_RUN: "5"
+          MAX_REQUESTS_PER_RUN: "6"   # 1 búsqueda + 3 UPC + 1 descubrimiento + 1 reserva
           STORE_SWEEP_ENABLED: "false"
           DEFER_TO_PC: "false"   # sin PC: Actions es el monitor principal
           FORCE_RUN: ${{ inputs.force == true && 'true' || 'false' }}
